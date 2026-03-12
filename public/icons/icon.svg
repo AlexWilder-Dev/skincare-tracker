@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <!-- Background -->
+  <rect width="512" height="512" fill="#0c1614"/>
+  <!-- Subtle glow backdrop -->
+  <circle cx="256" cy="256" r="180" fill="rgba(61,217,179,0.06)"/>
+  <!-- "skin." wordmark — stylised dot motif instead of text for icon use -->
+  <!-- Three stacked horizontal bars suggesting minimalism -->
+  <rect x="156" y="210" width="200" height="18" rx="9" fill="#3dd9b3" opacity="0.9"/>
+  <rect x="156" y="247" width="160" height="18" rx="9" fill="#3dd9b3" opacity="0.7"/>
+  <rect x="156" y="284" width="120" height="18" rx="9" fill="#3dd9b3" opacity="0.5"/>
+  <!-- Small teal dot accent (the period in "skin.") -->
+  <circle cx="310" cy="293" r="12" fill="#3dd9b3"/>
+</svg>
