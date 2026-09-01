@@ -2,8 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Google Fonts */
-@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap');
 
 :root {
   --bg:        #0c1614;
@@ -128,3 +126,34 @@ input[type=range]::-moz-range-thumb {
   100% { transform: scale(1); }
 }
 .check-pop { animation: checkPop 0.2s ease-out; }
+
+/* Spinner (previously injected inline per-component) */
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Horizontal strips that should scroll without a visible bar */
+.hide-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.hide-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Native date inputs render nearly invisibly against the dark theme on iOS */
+input[type="date"] {
+  color-scheme: dark;
+  min-height: 46px;
+}
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(72%) sepia(18%) saturate(700%) hue-rotate(115deg);
+  opacity: 0.8;
+}
+
+/* Respect a reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

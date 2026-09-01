@@ -6,13 +6,54 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function todayKey(): string {
-  return new Date().toISOString().slice(0, 10);
-}
+// ── Dates ──────────────────────────────────────────────────────────────────
+// All day keys are LOCAL dates. Using toISOString() here would be a bug: the
+// UK is UTC+1 during BST, so between midnight and 01:00 local the UTC date is
+// still yesterday and the day would be attributed to the wrong date.
 
 export function dateStr(date: Date): string {
-  return date.toISOString().slice(0, 10);
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 }
+
+export function todayKey(): string {
+  return dateStr(new Date());
+}
+
+/** Parse a YYYY-MM-DD key as a local midnight Date. */
+export function parseDateKey(key: string): Date {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+/** Whole days from `fromKey` to `toKey`. Negative if `toKey` is earlier. */
+export function daysBetween(fromKey: string, toKey: string): number {
+  const a = parseDateKey(fromKey).getTime();
+  const b = parseDateKey(toKey).getTime();
+  return Math.round((b - a) / 86_400_000);
+}
+
+export function addDays(key: string, n: number): string {
+  const d = parseDateKey(key);
+  d.setDate(d.getDate() + n);
+  return dateStr(d);
+}
+
+/** Get last N dates as YYYY-MM-DD strings, oldest first. */
+export function lastNDates(n: number): string[] {
+  const result: string[] = [];
+  const today = new Date();
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    result.push(dateStr(d));
+  }
+  return result;
+}
+
+// ── Display ────────────────────────────────────────────────────────────────
 
 export function getDefaultPhase(): Phase {
   return new Date().getHours() >= 17 ? 'evening' : 'morning';
@@ -33,42 +74,51 @@ export function getTodayLabel(): string {
 
 export function formatHistoryDate(isoStr: string): string {
   return new Date(isoStr).toLocaleDateString('en-GB', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
+    weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
   });
 }
 
 export function formatChartDate(isoStr: string): string {
   return new Date(isoStr).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
+    day: 'numeric', month: 'short',
   });
 }
 
-/** Whether a step should be shown as active for today */
+export function formatDayKey(key: string): string {
+  return parseDateKey(key).toLocaleDateString('en-GB', {
+    day: 'numeric', month: 'short', year: 'numeric',
+  });
+}
+
+// ── Frequency ──────────────────────────────────────────────────────────────
+
+/** Whether a step's cadence makes it due today (ignores timeline locking). */
 export function isStepActiveToday(freq: Freq, d?: Date): boolean {
   const day = (d ?? new Date()).getDay(); // 0=Sun
   switch (freq) {
-    case 'daily':    return true;
-    case '2x-week':  return day === 2 || day === 5; // Tue, Fri
-    case '3x-week':  return day === 1 || day === 3 || day === 6; // Mon, Wed, Sat
-    case 'weekly':   return day === 1; // Monday
-    default:         return true;
+    case 'daily':        return true;
+    case 'twice-daily':  return true;
+    case 'as-needed':    return true;
+    case '2x-week':      return day === 2 || day === 5; // Tue, Fri
+    case '3x-week':      return day === 1 || day === 3 || day === 6; // Mon, Wed, Sat
+    case 'weekly':       return day === 1; // Monday
+    default:             return true;
   }
 }
 
 export function freqLabel(freq: Freq): string {
   switch (freq) {
-    case 'daily':    return 'Daily';
-    case '2x-week':  return '2× week';
-    case '3x-week':  return '3× week';
-    case 'weekly':   return 'Weekly';
+    case 'daily':       return 'Daily';
+    case 'twice-daily': return 'Twice daily';
+    case 'as-needed':   return 'As needed';
+    case '2x-week':     return 'Tue & Fri';
+    case '3x-week':     return '3x week';
+    case 'weekly':      return 'Weekly';
+    default:            return 'Daily';
   }
 }
 
-/** pill classes for metric values (lower-better vs higher-better) */
+/** Pill classes for metric values (lower-better vs higher-better). */
 export function pillClass(value: number, lowerBetter = false): string {
   const v = lowerBetter ? 11 - value : value;
   if (v >= 7) return 'pill-good';
@@ -80,33 +130,7 @@ export function generateId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-/** Canvas-compress image: max 800px, 0.7 JPEG quality */
-export function compressImage(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = reject;
-    reader.onload = ev => {
-      const img = new Image();
-      img.onerror = reject;
-      img.onload = () => {
-        let { width, height } = img;
-        const MAX = 800;
-        if (width > height && width > MAX) { height = (height * MAX) / width; width = MAX; }
-        else if (height > MAX)             { width = (width * MAX) / height; height = MAX; }
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        canvas.getContext('2d')!.drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL('image/jpeg', 0.7));
-      };
-      img.src = ev.target!.result as string;
-    };
-    reader.readAsDataURL(file);
-  });
-}
-
-export function downloadJSON(content: string, filename: string) {
-  const blob = new Blob([content], { type: 'application/json' });
+export function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -117,13 +141,12 @@ export function downloadJSON(content: string, filename: string) {
   URL.revokeObjectURL(url);
 }
 
-/** Get last N dates as YYYY-MM-DD strings, oldest first */
-export function lastNDates(n: number): string[] {
-  const result: string[] = [];
-  for (let i = n - 1; i >= 0; i--) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    result.push(dateStr(d));
-  }
-  return result;
+export function downloadJSON(content: string, filename: string) {
+  downloadBlob(new Blob([content], { type: 'application/json' }), filename);
+}
+
+export function formatBytes(n: number): string {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`;
+  return `${(n / 1024 / 1024).toFixed(1)} MB`;
 }
