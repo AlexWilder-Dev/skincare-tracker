@@ -64,7 +64,9 @@ export default function ProgressTab({ state, stats, checkIns, photos, onGoToChec
         </div>
       </div>
 
-      <div className="scroll-area" style={{ padding: '16px 20px 0' }}>
+      {/* Individual sides only — a `padding` shorthand would reset the
+          padding-bottom that keeps the last card clear of the fixed nav. */}
+      <div className="scroll-area" style={{ paddingTop: 16, paddingLeft: 20, paddingRight: 20 }}>
         {/* Headline numbers */}
         <div style={{ display: 'flex', gap: 8 }}>
           <Stat num={stats.streak} label="Day Streak" />

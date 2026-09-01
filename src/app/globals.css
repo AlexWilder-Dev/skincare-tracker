@@ -24,6 +24,8 @@
   --sans:      'DM Sans', system-ui, sans-serif;
   --safe-top:    env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  /* Height of the fixed bottom nav, excluding the safe-area inset it adds. */
+  --nav-height:  57px;
 }
 
 * {
@@ -51,11 +53,22 @@ body {
 }
 
 /* Scroll areas */
+/*
+ * Scrollable tab body.
+ *
+ * The bottom nav is position: fixed, so the scroller has to reserve its height
+ * or the last item ends up unreachable underneath it. Derived from the real nav
+ * height rather than a magic number.
+ *
+ * Do NOT set the `padding` shorthand on this element from a component — it
+ * resets padding-bottom to 0 and hides the end of the list behind the nav. Set
+ * paddingTop/Left/Right individually instead.
+ */
 .scroll-area {
   flex: 1;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding-bottom: calc(80px + var(--safe-bottom));
+  padding-bottom: calc(var(--nav-height) + var(--safe-bottom) + 28px);
 }
 .scroll-area::-webkit-scrollbar { display: none; }
 
